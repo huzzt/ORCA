@@ -1,0 +1,1597 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ORCA — Product Analytics</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&family=Literata:ital,wght@0,300;0,400;1,300&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --midnight: #020b18;
+    --abyss: #040f1e;
+    --deep: #071428;
+    --navy: #0a1f3d;
+    --ocean: #0d3060;
+    --teal: #0e7490;
+    --aqua: #06b6d4;
+    --foam: #7dd3fc;
+    --white: #f0f9ff;
+    --ghost: rgba(240,249,255,0.06);
+    --glass: rgba(6,182,212,0.08);
+    --line: rgba(6,182,212,0.15);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--midnight);
+    color: var(--white);
+    font-family: 'Literata', Georgia, serif;
+    overflow-x: hidden;
+    cursor: none;
+  }
+
+  /* CUSTOM CURSOR */
+  .cursor {
+    position: fixed;
+    width: 12px; height: 12px;
+    background: var(--aqua);
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 9999;
+    transform: translate(-50%, -50%);
+    transition: transform 0.1s, width 0.3s, height 0.3s, opacity 0.3s;
+    mix-blend-mode: screen;
+  }
+  .cursor-ring {
+    position: fixed;
+    width: 40px; height: 40px;
+    border: 1.5px solid rgba(6,182,212,0.5);
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 9998;
+    transform: translate(-50%, -50%);
+    transition: transform 0.18s ease, width 0.3s, height 0.3s;
+  }
+  a:hover ~ .cursor, button:hover ~ .cursor { transform: translate(-50%,-50%) scale(2.5); }
+
+  /* OCEAN CANVAS */
+  #ocean-canvas {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    z-index: 0;
+    pointer-events: none;
+  }
+
+  /* NAV */
+  nav {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 24px 60px;
+    backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--line);
+    background: rgba(2,11,24,0.7);
+  }
+
+  .nav-logo {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 22px;
+    letter-spacing: 6px;
+    color: var(--white);
+    text-decoration: none;
+    position: relative;
+  }
+  .nav-logo span { color: var(--aqua); }
+  .nav-logo::after {
+    content: '';
+    position: absolute;
+    bottom: -4px; left: 0;
+    width: 100%; height: 1px;
+    background: var(--aqua);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.4s ease;
+  }
+  .nav-logo:hover::after { transform: scaleX(1); }
+
+  .nav-links {
+    display: flex; gap: 40px;
+    list-style: none;
+  }
+  .nav-links a {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: rgba(240,249,255,0.5);
+    text-decoration: none;
+    transition: color 0.3s;
+  }
+  .nav-links a:hover { color: var(--aqua); }
+
+  .nav-cta {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    background: transparent;
+    border: 1px solid var(--aqua);
+    color: var(--aqua);
+    padding: 10px 24px;
+    cursor: pointer;
+    transition: all 0.3s;
+    position: relative;
+    overflow: hidden;
+  }
+  .nav-cta::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--aqua);
+    transform: translateX(-100%);
+    transition: transform 0.3s ease;
+    z-index: -1;
+  }
+  .nav-cta:hover { color: var(--midnight); }
+  .nav-cta:hover::before { transform: translateX(0); }
+
+  /* HERO */
+  .hero {
+    position: relative;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1;
+    overflow: hidden;
+  }
+
+  .hero-content {
+    text-align: center;
+    max-width: 900px;
+    padding: 0 40px;
+    animation: heroRise 1.4s cubic-bezier(0.16,1,0.3,1) both;
+  }
+
+  @keyframes heroRise {
+    from { opacity: 0; transform: translateY(60px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .hero-eyebrow {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 5px;
+    text-transform: uppercase;
+    color: var(--aqua);
+    margin-bottom: 28px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    animation: heroRise 1.2s 0.2s both;
+  }
+  .hero-eyebrow::before, .hero-eyebrow::after {
+    content: '';
+    width: 40px; height: 1px;
+    background: var(--aqua);
+    opacity: 0.5;
+  }
+
+  .hero-title {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: clamp(64px, 10vw, 130px);
+    line-height: 0.92;
+    letter-spacing: -3px;
+    color: var(--white);
+    margin-bottom: 32px;
+    animation: heroRise 1.2s 0.35s both;
+  }
+  .hero-title .accent { color: var(--aqua); display: block; }
+
+  .hero-sub {
+    font-family: 'Literata', serif;
+    font-style: italic;
+    font-weight: 300;
+    font-size: 20px;
+    line-height: 1.7;
+    color: rgba(240,249,255,0.55);
+    max-width: 600px;
+    margin: 0 auto 52px;
+    animation: heroRise 1.2s 0.5s both;
+  }
+
+  .hero-actions {
+    display: flex;
+    gap: 16px;
+    justify-content: center;
+    animation: heroRise 1.2s 0.65s both;
+  }
+
+  .btn-primary {
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    background: var(--aqua);
+    color: var(--midnight);
+    border: none;
+    padding: 16px 36px;
+    cursor: pointer;
+    font-weight: 500;
+    transition: all 0.3s;
+    clip-path: polygon(8px 0%, 100% 0%, calc(100% - 8px) 100%, 0% 100%);
+  }
+  .btn-primary:hover { background: var(--foam); transform: translateY(-2px); }
+
+  .btn-secondary {
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    background: transparent;
+    color: var(--white);
+    border: 1px solid rgba(240,249,255,0.2);
+    padding: 16px 36px;
+    cursor: pointer;
+    font-weight: 400;
+    transition: all 0.3s;
+  }
+  .btn-secondary:hover { border-color: var(--aqua); color: var(--aqua); }
+
+  /* SCROLL INDICATOR */
+  .scroll-hint {
+    position: absolute;
+    bottom: 40px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 3px;
+    color: rgba(240,249,255,0.3);
+    text-transform: uppercase;
+    animation: float 2.5s ease-in-out infinite;
+    z-index: 2;
+  }
+  .scroll-hint .line {
+    width: 1px; height: 50px;
+    background: linear-gradient(to bottom, var(--aqua), transparent);
+    animation: scrollLine 2s ease-in-out infinite;
+  }
+  @keyframes scrollLine {
+    0% { transform: scaleY(0); transform-origin: top; }
+    50% { transform: scaleY(1); transform-origin: top; }
+    51% { transform-origin: bottom; }
+    100% { transform: scaleY(0); transform-origin: bottom; }
+  }
+
+  /* SECTIONS */
+  section {
+    position: relative;
+    z-index: 1;
+  }
+
+  /* STATS BAND */
+  .stats-band {
+    padding: 80px 60px;
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+    background: rgba(6,182,212,0.03);
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0;
+  }
+  .stat-item {
+    padding: 40px;
+    border-right: 1px solid var(--line);
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+  .stat-item:last-child { border-right: none; }
+  .stat-item::before {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 50%;
+    transform: translateX(-50%);
+    width: 0;
+    height: 2px;
+    background: var(--aqua);
+    transition: width 0.6s ease;
+  }
+  .stat-item:hover::before { width: 80%; }
+
+  .stat-num {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 52px;
+    color: var(--aqua);
+    display: block;
+    line-height: 1;
+    margin-bottom: 8px;
+    letter-spacing: -2px;
+  }
+  .stat-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: rgba(240,249,255,0.4);
+  }
+
+  /* FEATURES */
+  .features {
+    padding: 140px 60px;
+    max-width: 1400px;
+    margin: 0 auto;
+  }
+
+  .section-header {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 80px;
+    margin-bottom: 100px;
+    align-items: end;
+  }
+
+  .section-tag {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    color: var(--aqua);
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .section-tag::before {
+    content: '//';
+    opacity: 0.5;
+  }
+
+  .section-title {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: clamp(36px, 5vw, 58px);
+    line-height: 1.05;
+    letter-spacing: -1.5px;
+  }
+
+  .section-desc {
+    font-family: 'Literata', serif;
+    font-style: italic;
+    font-size: 18px;
+    line-height: 1.8;
+    color: rgba(240,249,255,0.5);
+    align-self: end;
+  }
+
+  .features-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 2px;
+  }
+
+  .feat-card {
+    background: var(--ghost);
+    border: 1px solid var(--line);
+    padding: 48px 40px;
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.4s ease, background 0.4s ease;
+    cursor: default;
+  }
+  .feat-card::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse at 50% 0%, rgba(6,182,212,0.08) 0%, transparent 70%);
+    opacity: 0;
+    transition: opacity 0.4s;
+  }
+  .feat-card:hover { background: var(--glass); transform: translateY(-4px); }
+  .feat-card:hover::after { opacity: 1; }
+
+  .feat-icon {
+    width: 48px; height: 48px;
+    margin-bottom: 28px;
+    opacity: 0.9;
+  }
+
+  .feat-title {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 22px;
+    letter-spacing: -0.5px;
+    margin-bottom: 16px;
+    color: var(--white);
+  }
+
+  .feat-desc {
+    font-family: 'Literata', serif;
+    font-size: 15px;
+    line-height: 1.75;
+    color: rgba(240,249,255,0.45);
+  }
+
+  .feat-num {
+    position: absolute;
+    top: 24px; right: 32px;
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: rgba(6,182,212,0.3);
+    letter-spacing: 2px;
+  }
+
+  /* DASHBOARD PREVIEW */
+  .dashboard-section {
+    padding: 120px 60px;
+    background: var(--abyss);
+    border-top: 1px solid var(--line);
+  }
+
+  .dashboard-wrapper {
+    max-width: 1300px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: 380px 1fr;
+    gap: 80px;
+    align-items: center;
+  }
+
+  .dash-info .section-tag { margin-bottom: 16px; }
+  .dash-info .section-title { margin-bottom: 28px; }
+  .dash-info .section-desc { font-style: normal; font-size: 16px; line-height: 1.8; margin-bottom: 40px; }
+
+  .dash-feature-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .dash-feature-list li {
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 1px;
+    color: rgba(240,249,255,0.5);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .dash-feature-list li::before {
+    content: '';
+    width: 6px; height: 6px;
+    background: var(--aqua);
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .dash-feature-list li span { color: var(--white); }
+
+  /* MOCK DASHBOARD */
+  .mock-dashboard {
+    background: var(--deep);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    padding: 28px;
+    position: relative;
+    overflow: hidden;
+  }
+  .mock-dashboard::before {
+    content: '';
+    position: absolute;
+    top: -60px; right: -60px;
+    width: 200px; height: 200px;
+    background: radial-gradient(circle, rgba(6,182,212,0.12) 0%, transparent 70%);
+  }
+
+  .mock-topbar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 24px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--line);
+  }
+  .mock-dot { width: 10px; height: 10px; border-radius: 50%; }
+  .mock-dot.r { background: #ff5f57; }
+  .mock-dot.y { background: #febc2e; }
+  .mock-dot.g { background: #28c840; }
+  .mock-title-bar {
+    flex: 1;
+    height: 8px;
+    background: rgba(255,255,255,0.06);
+    border-radius: 4px;
+    margin-left: 8px;
+  }
+
+  .mock-kpi-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+  .mock-kpi {
+    background: rgba(6,182,212,0.05);
+    border: 1px solid rgba(6,182,212,0.12);
+    padding: 16px;
+    border-radius: 3px;
+  }
+  .mock-kpi-val {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 24px;
+    color: var(--aqua);
+    display: block;
+  }
+  .mock-kpi-lbl {
+    font-family: 'DM Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 2px;
+    color: rgba(240,249,255,0.3);
+    text-transform: uppercase;
+  }
+
+  .mock-chart-area {
+    height: 130px;
+    background: rgba(255,255,255,0.02);
+    border: 1px solid var(--line);
+    border-radius: 3px;
+    display: flex;
+    align-items: flex-end;
+    padding: 16px 12px 8px;
+    gap: 6px;
+    margin-bottom: 16px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .chart-wave {
+    position: absolute;
+    inset: 0;
+  }
+
+  .mock-bar {
+    flex: 1;
+    border-radius: 2px 2px 0 0;
+    animation: barGrow 1.5s ease-out both;
+    position: relative;
+  }
+  @keyframes barGrow {
+    from { transform: scaleY(0); transform-origin: bottom; }
+    to { transform: scaleY(1); transform-origin: bottom; }
+  }
+  .mock-bar:nth-child(1) { background: rgba(6,182,212,0.3); height: 40%; animation-delay: 0.1s; }
+  .mock-bar:nth-child(2) { background: rgba(6,182,212,0.5); height: 65%; animation-delay: 0.2s; }
+  .mock-bar:nth-child(3) { background: rgba(6,182,212,0.4); height: 50%; animation-delay: 0.3s; }
+  .mock-bar:nth-child(4) { background: rgba(6,182,212,0.7); height: 80%; animation-delay: 0.4s; }
+  .mock-bar:nth-child(5) { background: rgba(6,182,212,0.5); height: 60%; animation-delay: 0.5s; }
+  .mock-bar:nth-child(6) { background: rgba(6,182,212,0.9); height: 95%; animation-delay: 0.6s; }
+  .mock-bar:nth-child(7) { background: rgba(6,182,212,0.6); height: 70%; animation-delay: 0.7s; }
+  .mock-bar.active { background: var(--aqua) !important; box-shadow: 0 0 16px var(--aqua); }
+
+  .mock-legend {
+    display: flex;
+    gap: 16px;
+  }
+  .mock-legend-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-family: 'DM Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 1px;
+    color: rgba(240,249,255,0.3);
+    text-transform: uppercase;
+  }
+  .legend-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+  }
+
+  /* PRICING */
+  .pricing {
+    padding: 140px 60px;
+    max-width: 1200px;
+    margin: 0 auto;
+    text-align: center;
+  }
+
+  .pricing .section-tag { justify-content: center; margin-bottom: 16px; }
+  .pricing .section-title { margin-bottom: 16px; }
+  .pricing-sub {
+    font-family: 'Literata', serif;
+    font-style: italic;
+    font-size: 18px;
+    color: rgba(240,249,255,0.45);
+    margin-bottom: 72px;
+  }
+
+  .pricing-cards {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 2px;
+  }
+
+  .price-card {
+    background: var(--ghost);
+    border: 1px solid var(--line);
+    padding: 52px 40px;
+    position: relative;
+    text-align: left;
+    transition: transform 0.4s;
+  }
+  .price-card:hover { transform: translateY(-6px); }
+  .price-card.featured {
+    background: var(--glass);
+    border-color: var(--aqua);
+  }
+  .price-card.featured::before {
+    content: 'MOST POPULAR';
+    position: absolute;
+    top: -1px; left: 50%;
+    transform: translateX(-50%);
+    background: var(--aqua);
+    color: var(--midnight);
+    font-family: 'DM Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 3px;
+    padding: 5px 16px;
+  }
+
+  .price-tier {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    color: var(--aqua);
+    margin-bottom: 20px;
+  }
+
+  .price-amount {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 52px;
+    letter-spacing: -2px;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: flex-start;
+    gap: 4px;
+  }
+  .price-amount .currency {
+    font-size: 22px;
+    margin-top: 10px;
+    opacity: 0.6;
+  }
+  .price-amount .period {
+    font-size: 14px;
+    font-weight: 400;
+    opacity: 0.4;
+    align-self: flex-end;
+    margin-bottom: 8px;
+    font-family: 'Literata', serif;
+    font-style: italic;
+  }
+
+  .price-desc {
+    font-family: 'Literata', serif;
+    font-size: 14px;
+    color: rgba(240,249,255,0.4);
+    margin-bottom: 36px;
+    line-height: 1.6;
+  }
+
+  .price-divider {
+    height: 1px;
+    background: var(--line);
+    margin-bottom: 32px;
+  }
+
+  .price-features {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-bottom: 40px;
+  }
+  .price-features li {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 1px;
+    color: rgba(240,249,255,0.55);
+    display: flex;
+    gap: 10px;
+  }
+  .price-features li::before {
+    content: '→';
+    color: var(--aqua);
+    flex-shrink: 0;
+  }
+
+  .price-btn {
+    width: 100%;
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    padding: 14px;
+    cursor: pointer;
+    transition: all 0.3s;
+    border: 1px solid var(--line);
+    background: transparent;
+    color: var(--white);
+  }
+  .price-card.featured .price-btn {
+    background: var(--aqua);
+    border-color: var(--aqua);
+    color: var(--midnight);
+    font-weight: 500;
+  }
+  .price-btn:hover { border-color: var(--aqua); color: var(--aqua); }
+  .price-card.featured .price-btn:hover { background: var(--foam); border-color: var(--foam); color: var(--midnight); }
+
+  /* TESTIMONIALS */
+  .testimonials {
+    padding: 120px 60px;
+    background: var(--abyss);
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+  }
+  .testimonials-inner { max-width: 1200px; margin: 0 auto; }
+  .testimonials .section-tag { margin-bottom: 16px; }
+  .testimonials .section-title { margin-bottom: 70px; }
+
+  .testi-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 2px;
+  }
+
+  .testi-card {
+    background: var(--ghost);
+    border: 1px solid var(--line);
+    padding: 44px 36px;
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.3s;
+  }
+  .testi-card:hover { transform: translateY(-4px); }
+  .testi-card::before {
+    content: '"';
+    position: absolute;
+    top: -10px; left: 28px;
+    font-family: 'Syne', sans-serif;
+    font-size: 120px;
+    color: var(--aqua);
+    opacity: 0.08;
+    line-height: 1;
+    pointer-events: none;
+  }
+
+  .testi-text {
+    font-family: 'Literata', serif;
+    font-style: italic;
+    font-size: 16px;
+    line-height: 1.8;
+    color: rgba(240,249,255,0.65);
+    margin-bottom: 32px;
+  }
+
+  .testi-author {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .testi-avatar {
+    width: 40px; height: 40px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--teal), var(--navy));
+    border: 1px solid var(--aqua);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 14px;
+    color: var(--aqua);
+    flex-shrink: 0;
+  }
+
+  .testi-name {
+    font-family: 'Syne', sans-serif;
+    font-weight: 600;
+    font-size: 14px;
+    display: block;
+    margin-bottom: 2px;
+  }
+  .testi-role {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 2px;
+    color: rgba(240,249,255,0.35);
+    text-transform: uppercase;
+  }
+
+  /* CTA */
+  .cta-section {
+    padding: 160px 60px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+  .cta-section::before {
+    content: '';
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    width: 600px; height: 600px;
+    background: radial-gradient(circle, rgba(6,182,212,0.08) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  .cta-eyebrow {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 5px;
+    text-transform: uppercase;
+    color: var(--aqua);
+    margin-bottom: 28px;
+  }
+  .cta-title {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: clamp(42px, 7vw, 88px);
+    letter-spacing: -3px;
+    line-height: 1;
+    margin-bottom: 36px;
+  }
+  .cta-title em { font-style: italic; color: var(--aqua); }
+  .cta-desc {
+    font-family: 'Literata', serif;
+    font-style: italic;
+    font-size: 18px;
+    color: rgba(240,249,255,0.45);
+    max-width: 500px;
+    margin: 0 auto 52px;
+    line-height: 1.7;
+  }
+  .cta-actions { display: flex; gap: 16px; justify-content: center; }
+
+  /* FOOTER */
+  footer {
+    border-top: 1px solid var(--line);
+    padding: 60px;
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr 1fr;
+    gap: 60px;
+    position: relative;
+    z-index: 1;
+  }
+
+  .footer-brand .nav-logo {
+    display: inline-block;
+    margin-bottom: 16px;
+    font-size: 18px;
+  }
+
+  .footer-tagline {
+    font-family: 'Literata', serif;
+    font-style: italic;
+    font-size: 14px;
+    line-height: 1.7;
+    color: rgba(240,249,255,0.35);
+    margin-bottom: 24px;
+  }
+
+  .social-links { display: flex; gap: 12px; }
+  .social-btn {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: rgba(240,249,255,0.4);
+    text-decoration: none;
+    border: 1px solid var(--line);
+    padding: 8px 14px;
+    transition: all 0.3s;
+  }
+  .social-btn:hover { border-color: var(--aqua); color: var(--aqua); }
+
+  .footer-col h4 {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: rgba(240,249,255,0.3);
+    margin-bottom: 20px;
+  }
+  .footer-col ul { list-style: none; display: flex; flex-direction: column; gap: 10px; }
+  .footer-col ul a {
+    font-family: 'Literata', serif;
+    font-size: 14px;
+    color: rgba(240,249,255,0.5);
+    text-decoration: none;
+    transition: color 0.3s;
+  }
+  .footer-col ul a:hover { color: var(--white); }
+
+  .footer-bottom {
+    border-top: 1px solid var(--line);
+    padding: 24px 60px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    position: relative;
+    z-index: 1;
+  }
+  .footer-bottom p {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 2px;
+    color: rgba(240,249,255,0.2);
+    text-transform: uppercase;
+  }
+
+  /* FLOAT ANIMATION */
+  @keyframes float {
+    0%, 100% { transform: translateX(-50%) translateY(0); }
+    50% { transform: translateX(-50%) translateY(-8px); }
+  }
+
+  /* REVEAL ANIMATION */
+  .reveal {
+    opacity: 0;
+    transform: translateY(40px);
+    transition: opacity 0.8s ease, transform 0.8s ease;
+  }
+  .reveal.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  /* BUBBLE PARTICLES */
+  .bubbles {
+    position: fixed;
+    bottom: 0; left: 0;
+    width: 100%; height: 100%;
+    pointer-events: none;
+    z-index: 0;
+    overflow: hidden;
+  }
+  .bubble {
+    position: absolute;
+    bottom: -80px;
+    background: radial-gradient(circle at 30% 30%, rgba(6,182,212,0.3), rgba(6,182,212,0.05));
+    border: 1px solid rgba(6,182,212,0.2);
+    border-radius: 50%;
+    animation: riseUp linear infinite;
+  }
+  @keyframes riseUp {
+    0% { bottom: -80px; opacity: 0; transform: translateX(0); }
+    10% { opacity: 1; }
+    90% { opacity: 0.3; }
+    100% { bottom: 100vh; opacity: 0; transform: translateX(30px); }
+  }
+</style>
+</head>
+<body>
+
+<!-- Custom Cursor -->
+<div class="cursor" id="cursor"></div>
+<div class="cursor-ring" id="cursorRing"></div>
+
+<!-- Ocean Canvas -->
+<canvas id="ocean-canvas"></canvas>
+
+<!-- Bubbles -->
+<div class="bubbles" id="bubbles"></div>
+
+<!-- NAV -->
+<nav>
+  <a href="#" class="nav-logo">ORC<span>A</span></a>
+  <ul class="nav-links">
+    <li><a href="#features">Features</a></li>
+    <li><a href="#analytics">Analytics</a></li>
+    <li><a href="#pricing">Pricing</a></li>
+    <li><a href="#testimonials">Reviews</a></li>
+  </ul>
+  <button class="nav-cta">Start Free Trial</button>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-content">
+    <div class="hero-eyebrow">Deep Intelligence for Modern Products</div>
+    <h1 class="hero-title">
+      ORCA
+      <span class="accent">Analytics</span>
+    </h1>
+    <p class="hero-sub">Navigate the depths of your product data with the precision and power of an apex predator. Surface insights, dominate decisions.</p>
+    <div class="hero-actions">
+      <button class="btn-primary">Dive In Free</button>
+      <button class="btn-secondary">See Live Demo</button>
+    </div>
+  </div>
+  <div class="scroll-hint">
+    <span>Explore</span>
+    <div class="line"></div>
+  </div>
+</section>
+
+<!-- STATS -->
+<section class="stats-band reveal">
+  <div class="stat-item">
+    <span class="stat-num" data-target="98">0</span>
+    <span class="stat-label">Accuracy Rate %</span>
+  </div>
+  <div class="stat-item">
+    <span class="stat-num" data-target="12">0</span>
+    <span class="stat-label">Data Sources Synced</span>
+  </div>
+  <div class="stat-item">
+    <span class="stat-num" data-target="3200">0</span>
+    <span class="stat-label">Products Analyzed</span>
+  </div>
+  <div class="stat-item">
+    <span class="stat-num" data-target="47">0</span>
+    <span class="stat-label">Enterprise Clients</span>
+  </div>
+</section>
+
+<!-- FEATURES -->
+<section class="features" id="features">
+  <div class="section-header reveal">
+    <div>
+      <div class="section-tag">Core Capabilities</div>
+      <h2 class="section-title">Built for the deep end.</h2>
+    </div>
+    <p class="section-desc">ORCA doesn't just surface numbers — it dives beneath the data to reveal the currents shaping your product's success, failure, and future.</p>
+  </div>
+
+  <div class="features-grid">
+    <div class="feat-card reveal">
+      <span class="feat-num">01</span>
+      <svg class="feat-icon" viewBox="0 0 48 48" fill="none">
+        <circle cx="24" cy="24" r="20" stroke="#06b6d4" stroke-width="1.5"/>
+        <path d="M14 30 Q19 18 24 24 Q29 30 34 20" stroke="#06b6d4" stroke-width="2" fill="none" stroke-linecap="round"/>
+        <circle cx="34" cy="20" r="3" fill="#06b6d4"/>
+      </svg>
+      <h3 class="feat-title">Real-Time Tracking</h3>
+      <p class="feat-desc">Monitor product metrics as they happen. Every click, conversion, and customer action — streamed live to your ORCA dashboard with zero latency.</p>
+    </div>
+    <div class="feat-card reveal">
+      <span class="feat-num">02</span>
+      <svg class="feat-icon" viewBox="0 0 48 48" fill="none">
+        <rect x="8" y="8" width="32" height="32" rx="2" stroke="#06b6d4" stroke-width="1.5"/>
+        <path d="M16 28 L20 22 L24 26 L30 18 L34 22" stroke="#06b6d4" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="34" cy="22" r="2.5" fill="#06b6d4"/>
+      </svg>
+      <h3 class="feat-title">Predictive Intelligence</h3>
+      <p class="feat-desc">Our AI surfaces trends before they emerge. Anticipate churn, predict demand spikes, and optimize pricing — weeks before your competitors react.</p>
+    </div>
+    <div class="feat-card reveal">
+      <span class="feat-num">03</span>
+      <svg class="feat-icon" viewBox="0 0 48 48" fill="none">
+        <path d="M24 8 L38 16 L38 32 L24 40 L10 32 L10 16 Z" stroke="#06b6d4" stroke-width="1.5" fill="none"/>
+        <circle cx="24" cy="24" r="6" stroke="#06b6d4" stroke-width="1.5"/>
+        <path d="M24 18 L24 10 M24 30 L24 38 M30 21 L37 17 M18 27 L11 31" stroke="#06b6d4" stroke-width="1" opacity="0.5"/>
+      </svg>
+      <h3 class="feat-title">Cohort Analysis</h3>
+      <p class="feat-desc">Segment users by behavior, acquisition channel, and lifecycle stage. Understand exactly which pods of customers drive sustainable growth.</p>
+    </div>
+    <div class="feat-card reveal">
+      <span class="feat-num">04</span>
+      <svg class="feat-icon" viewBox="0 0 48 48" fill="none">
+        <path d="M8 24 C8 24 12 16 20 16 C28 16 28 32 36 32 C40 32 42 28 42 28" stroke="#06b6d4" stroke-width="2" fill="none" stroke-linecap="round"/>
+        <path d="M8 24 C8 24 12 16 20 16 C28 16 28 32 36 32 C40 32 42 28 42 28 L42 40 L8 40 Z" fill="rgba(6,182,212,0.08)"/>
+      </svg>
+      <h3 class="feat-title">Funnel Mapping</h3>
+      <p class="feat-desc">Visualize every step from discovery to conversion. ORCA's funnel analysis pinpoints exactly where users abandon — and why they return.</p>
+    </div>
+    <div class="feat-card reveal">
+      <span class="feat-num">05</span>
+      <svg class="feat-icon" viewBox="0 0 48 48" fill="none">
+        <circle cx="16" cy="20" r="8" stroke="#06b6d4" stroke-width="1.5"/>
+        <circle cx="32" cy="28" r="8" stroke="#06b6d4" stroke-width="1.5"/>
+        <path d="M22 26 L26 22" stroke="#06b6d4" stroke-width="1.5" stroke-dasharray="2,2"/>
+      </svg>
+      <h3 class="feat-title">A/B Intelligence</h3>
+      <p class="feat-desc">Run statistically rigorous experiments across your entire product surface. ORCA declares winners with certainty, not guesswork — backed by Bayesian inference.</p>
+    </div>
+    <div class="feat-card reveal">
+      <span class="feat-num">06</span>
+      <svg class="feat-icon" viewBox="0 0 48 48" fill="none">
+        <rect x="8" y="30" width="8" height="10" fill="rgba(6,182,212,0.3)" stroke="#06b6d4" stroke-width="1"/>
+        <rect x="20" y="22" width="8" height="18" fill="rgba(6,182,212,0.5)" stroke="#06b6d4" stroke-width="1"/>
+        <rect x="32" y="14" width="8" height="26" fill="rgba(6,182,212,0.8)" stroke="#06b6d4" stroke-width="1"/>
+        <path d="M8 28 L20 20 L32 12" stroke="#06b6d4" stroke-width="1.5" stroke-linecap="round" stroke-dasharray="3,2"/>
+      </svg>
+      <h3 class="feat-title">Revenue Attribution</h3>
+      <p class="feat-desc">Connect every dollar to its source. Multi-touch attribution across channels, campaigns, and product interactions — crystal clear ROI, finally.</p>
+    </div>
+  </div>
+</section>
+
+<!-- DASHBOARD PREVIEW -->
+<section class="dashboard-section" id="analytics">
+  <div class="dashboard-wrapper">
+    <div class="dash-info reveal">
+      <div class="section-tag">Live Dashboard</div>
+      <h2 class="section-title">Command the current.</h2>
+      <p class="section-desc" style="font-style:italic; color:rgba(240,249,255,0.5)">One unified view of your entire product ecosystem. Real-time. Actionable. Beautiful enough to present to your board.</p>
+      <ul class="dash-feature-list">
+        <li><span>Customizable widget layouts</span></li>
+        <li><span>Automated anomaly alerts</span></li>
+        <li><span>Exportable PDF & CSV reports</span></li>
+        <li><span>Role-based access control</span></li>
+        <li><span>API & webhook integrations</span></li>
+      </ul>
+    </div>
+    <div class="mock-dashboard reveal">
+      <div class="mock-topbar">
+        <div class="mock-dot r"></div>
+        <div class="mock-dot y"></div>
+        <div class="mock-dot g"></div>
+        <div class="mock-title-bar"></div>
+      </div>
+      <div class="mock-kpi-row">
+        <div class="mock-kpi">
+          <span class="mock-kpi-val" id="kpi1">0</span>
+          <span class="mock-kpi-lbl">Sessions</span>
+        </div>
+        <div class="mock-kpi">
+          <span class="mock-kpi-val" id="kpi2">0%</span>
+          <span class="mock-kpi-lbl">Conversion</span>
+        </div>
+        <div class="mock-kpi">
+          <span class="mock-kpi-val" id="kpi3">$0</span>
+          <span class="mock-kpi-lbl">Revenue</span>
+        </div>
+      </div>
+      <div class="mock-chart-area">
+        <svg class="chart-wave" viewBox="0 0 400 130" preserveAspectRatio="none">
+          <defs>
+            <linearGradient id="waveGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="rgba(6,182,212,0.3)"/>
+              <stop offset="100%" stop-color="rgba(6,182,212,0)"/>
+            </linearGradient>
+          </defs>
+          <path id="wave-path" d="M0,80 Q50,40 100,70 Q150,100 200,55 Q250,20 300,60 Q350,90 400,40 L400,130 L0,130 Z" fill="url(#waveGrad)"/>
+          <path id="wave-line" d="M0,80 Q50,40 100,70 Q150,100 200,55 Q250,20 300,60 Q350,90 400,40" fill="none" stroke="#06b6d4" stroke-width="1.5"/>
+        </svg>
+        <div class="mock-bar"></div>
+        <div class="mock-bar"></div>
+        <div class="mock-bar"></div>
+        <div class="mock-bar active"></div>
+        <div class="mock-bar"></div>
+        <div class="mock-bar"></div>
+        <div class="mock-bar"></div>
+      </div>
+      <div class="mock-legend">
+        <div class="mock-legend-item"><div class="legend-dot" style="background:#06b6d4"></div> Revenue</div>
+        <div class="mock-legend-item"><div class="legend-dot" style="background:rgba(6,182,212,0.4)"></div> Sessions</div>
+        <div class="mock-legend-item"><div class="legend-dot" style="background:rgba(6,182,212,0.2)"></div> Bounce</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- PRICING -->
+<section class="pricing" id="pricing">
+  <div class="section-tag reveal">Pricing</div>
+  <h2 class="section-title reveal">Choose your depth.</h2>
+  <p class="pricing-sub reveal">No hidden tides. No surprise surges. Transparent pricing that scales with your growth.</p>
+  <div class="pricing-cards">
+    <div class="price-card reveal">
+      <div class="price-tier">Scout</div>
+      <div class="price-amount"><span class="currency">$</span>0<span class="period">/mo</span></div>
+      <p class="price-desc">For solo founders and small teams exploring the surface.</p>
+      <div class="price-divider"></div>
+      <ul class="price-features">
+        <li>Up to 10,000 events/month</li>
+        <li>3 products tracked</li>
+        <li>Basic funnel analysis</li>
+        <li>7-day data retention</li>
+        <li>Community support</li>
+      </ul>
+      <button class="price-btn">Get Started Free</button>
+    </div>
+    <div class="price-card featured reveal">
+      <div class="price-tier">Orca</div>
+      <div class="price-amount"><span class="currency">$</span>89<span class="period">/mo</span></div>
+      <p class="price-desc">For growth-stage teams ready to dominate their market.</p>
+      <div class="price-divider"></div>
+      <ul class="price-features">
+        <li>Up to 5M events/month</li>
+        <li>Unlimited products</li>
+        <li>Predictive AI insights</li>
+        <li>A/B testing engine</li>
+        <li>12-month data retention</li>
+        <li>Priority support</li>
+      </ul>
+      <button class="price-btn">Start 14-Day Trial</button>
+    </div>
+    <div class="price-card reveal">
+      <div class="price-tier">Apex</div>
+      <div class="price-amount" style="font-size:36px; letter-spacing:-1px;">Custom</div>
+      <p class="price-desc">For enterprises navigating at enterprise scale and complexity.</p>
+      <div class="price-divider"></div>
+      <ul class="price-features">
+        <li>Unlimited events</li>
+        <li>Dedicated infrastructure</li>
+        <li>Custom ML models</li>
+        <li>SSO & advanced RBAC</li>
+        <li>Unlimited retention</li>
+        <li>24/7 dedicated support</li>
+      </ul>
+      <button class="price-btn">Talk to Sales</button>
+    </div>
+  </div>
+</section>
+
+<!-- TESTIMONIALS -->
+<section class="testimonials" id="testimonials">
+  <div class="testimonials-inner">
+    <div class="section-tag reveal">What teams say</div>
+    <h2 class="section-title reveal">Trusted by the deep.</h2>
+    <div class="testi-grid">
+      <div class="testi-card reveal">
+        <p class="testi-text">ORCA completely changed how we think about product decisions. We went from guessing to knowing — and our conversion rate jumped 34% in the first quarter.</p>
+        <div class="testi-author">
+          <div class="testi-avatar">AK</div>
+          <div>
+            <span class="testi-name">Alicia Kwan</span>
+            <span class="testi-role">CPO · Driftwave</span>
+          </div>
+        </div>
+      </div>
+      <div class="testi-card reveal">
+        <p class="testi-text">The predictive churn alerts alone saved us three major accounts last month. It's like having a sonar system for your entire customer base.</p>
+        <div class="testi-author">
+          <div class="testi-avatar">MR</div>
+          <div>
+            <span class="testi-name">Marcus Reyes</span>
+            <span class="testi-role">Head of Growth · Pelagic Labs</span>
+          </div>
+        </div>
+      </div>
+      <div class="testi-card reveal">
+        <p class="testi-text">We tried five analytics platforms. ORCA is the only one that didn't require a data engineer to set up, and yet it's more powerful than all the others combined.</p>
+        <div class="testi-author">
+          <div class="testi-avatar">SN</div>
+          <div>
+            <span class="testi-name">Sora Nakamura</span>
+            <span class="testi-role">Founder · Tidemark</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section class="cta-section">
+  <p class="cta-eyebrow reveal">Ready to dive?</p>
+  <h2 class="cta-title reveal">Go <em>deeper.</em><br>Know more.</h2>
+  <p class="cta-desc reveal">Start your free ORCA account today. No credit card required. No whale-sized commitments.</p>
+  <div class="cta-actions reveal">
+    <button class="btn-primary">Start Free — Forever</button>
+    <button class="btn-secondary">Book a Demo</button>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-brand">
+    <a href="#" class="nav-logo">ORC<span>A</span></a>
+    <p class="footer-tagline">Deep intelligence for products that dare to dive beneath the surface.</p>
+    <div class="social-links">
+      <a href="https://x.com/Orcasandwich" target="_blank" class="social-btn">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-4.714-6.231-5.401 6.231H2.744l7.73-8.835L1.254 2.25H8.08l4.253 5.622zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+        @Orcasandwich
+      </a>
+    </div>
+  </div>
+  <div class="footer-col">
+    <h4>Product</h4>
+    <ul>
+      <li><a href="#">Features</a></li>
+      <li><a href="#">Analytics Engine</a></li>
+      <li><a href="#">Integrations</a></li>
+      <li><a href="#">Changelog</a></li>
+      <li><a href="#">API Docs</a></li>
+    </ul>
+  </div>
+  <div class="footer-col">
+    <h4>Company</h4>
+    <ul>
+      <li><a href="#">About ORCA</a></li>
+      <li><a href="#">Blog</a></li>
+      <li><a href="#">Careers</a></li>
+      <li><a href="#">Press</a></li>
+      <li><a href="#">Contact</a></li>
+    </ul>
+  </div>
+  <div class="footer-col">
+    <h4>Legal</h4>
+    <ul>
+      <li><a href="#">Privacy Policy</a></li>
+      <li><a href="#">Terms of Service</a></li>
+      <li><a href="#">Cookie Policy</a></li>
+      <li><a href="#">GDPR</a></li>
+    </ul>
+  </div>
+</footer>
+<div class="footer-bottom">
+  <p>© 2026 ORCA Analytics. All rights reserved.</p>
+  <p>Built for the apex. Trusted by the deep.</p>
+</div>
+
+<script>
+// CURSOR
+const cursor = document.getElementById('cursor');
+const ring = document.getElementById('cursorRing');
+let mx = 0, my = 0, rx = 0, ry = 0;
+document.addEventListener('mousemove', e => { mx = e.clientX; my = e.clientY; });
+function animateCursor() {
+  cursor.style.left = mx + 'px'; cursor.style.top = my + 'px';
+  rx += (mx - rx) * 0.12; ry += (my - ry) * 0.12;
+  ring.style.left = rx + 'px'; ring.style.top = ry + 'px';
+  requestAnimationFrame(animateCursor);
+}
+animateCursor();
+
+// OCEAN CANVAS
+const canvas = document.getElementById('ocean-canvas');
+const ctx = canvas.getContext('2d');
+let W, H, t = 0;
+
+function resize() { W = canvas.width = innerWidth; H = canvas.height = innerHeight; }
+resize(); window.addEventListener('resize', resize);
+
+function drawOcean() {
+  ctx.clearRect(0, 0, W, H);
+
+  // Deep gradient
+  const grad = ctx.createLinearGradient(0, 0, 0, H);
+  grad.addColorStop(0, 'rgba(2,11,24,0)');
+  grad.addColorStop(0.5, 'rgba(4,15,30,0.3)');
+  grad.addColorStop(1, 'rgba(7,20,40,0.6)');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, W, H);
+
+  // Orca silhouette (swimming)
+  const orcaX = (Math.sin(t * 0.3) * 0.3 + 0.5) * W;
+  const orcaY = (Math.cos(t * 0.2) * 0.12 + 0.6) * H;
+  const orcaScale = 0.9 + Math.sin(t * 0.5) * 0.04;
+  const orcaAngle = Math.sin(t * 0.3) * 0.08;
+
+  ctx.save();
+  ctx.translate(orcaX, orcaY);
+  ctx.rotate(orcaAngle);
+  ctx.scale(orcaScale, orcaScale);
+
+  // Glow
+  const glow = ctx.createRadialGradient(0, 0, 0, 0, 0, 160);
+  glow.addColorStop(0, 'rgba(6,182,212,0.06)');
+  glow.addColorStop(1, 'transparent');
+  ctx.fillStyle = glow;
+  ctx.beginPath(); ctx.ellipse(0, 0, 160, 80, 0, 0, Math.PI * 2); ctx.fill();
+
+  // Body
+  ctx.beginPath();
+  ctx.moveTo(-100, 0);
+  ctx.bezierCurveTo(-80, -32, 40, -36, 80, -10);
+  ctx.bezierCurveTo(110, 4, 110, 12, 80, 16);
+  ctx.bezierCurveTo(40, 22, -80, 22, -100, 0);
+  ctx.fillStyle = 'rgba(4,20,40,0.65)';
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(6,182,212,0.2)';
+  ctx.lineWidth = 1;
+  ctx.stroke();
+
+  // White patch (eye)
+  ctx.beginPath();
+  ctx.ellipse(48, -12, 14, 9, -0.3, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(6,182,212,0.12)';
+  ctx.fill();
+
+  // Dorsal fin
+  ctx.beginPath();
+  ctx.moveTo(10, -18);
+  ctx.bezierCurveTo(20, -60, 40, -58, 50, -18);
+  ctx.fillStyle = 'rgba(4,20,40,0.65)';
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(6,182,212,0.15)';
+  ctx.stroke();
+
+  // Tail
+  const tailWag = Math.sin(t * 2.5) * 14;
+  ctx.beginPath();
+  ctx.moveTo(-95, 0);
+  ctx.bezierCurveTo(-115, -8 + tailWag, -130, -20 + tailWag, -140, -30 + tailWag);
+  ctx.bezierCurveTo(-148, -38 + tailWag, -140, -12 + tailWag, -130, 2 + tailWag);
+  ctx.bezierCurveTo(-118, 16 + tailWag, -115, 20 + tailWag, -95, 0);
+  ctx.fillStyle = 'rgba(4,20,40,0.65)';
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(6,182,212,0.15)';
+  ctx.stroke();
+
+  ctx.restore();
+
+  // Wake lines
+  for (let i = 0; i < 3; i++) {
+    const wakeX = orcaX + 100 + i * 30;
+    const wakeY = orcaY + (i - 1) * 6;
+    const wakeAlpha = (0.15 - i * 0.04) * (0.5 + 0.5 * Math.sin(t + i));
+    ctx.beginPath();
+    ctx.moveTo(wakeX, wakeY);
+    ctx.lineTo(wakeX + 60, wakeY);
+    ctx.strokeStyle = `rgba(6,182,212,${wakeAlpha})`;
+    ctx.lineWidth = 1;
+    ctx.stroke();
+  }
+
+  // Wave layers
+  for (let w = 0; w < 4; w++) {
+    const waveY = H * (0.55 + w * 0.1);
+    const amp = 15 + w * 8;
+    const freq = 0.008 - w * 0.001;
+    const speed = t * (0.4 + w * 0.1);
+    const alpha = 0.04 - w * 0.007;
+
+    ctx.beginPath();
+    ctx.moveTo(0, H);
+    for (let x = 0; x <= W; x += 4) {
+      const y = waveY + Math.sin(x * freq + speed) * amp + Math.sin(x * freq * 1.7 + speed * 1.3) * (amp * 0.4);
+      ctx.lineTo(x, y);
+    }
+    ctx.lineTo(W, H); ctx.lineTo(0, H);
+    ctx.fillStyle = `rgba(6,182,212,${alpha})`;
+    ctx.fill();
+  }
+
+  // Light rays
+  for (let r = 0; r < 5; r++) {
+    const rayX = W * (0.1 + r * 0.2) + Math.sin(t * 0.1 + r) * 30;
+    const rayAngle = -0.3 + r * 0.15 + Math.sin(t * 0.05 + r) * 0.05;
+    const rayAlpha = 0.015 + Math.sin(t * 0.3 + r) * 0.008;
+    ctx.save();
+    ctx.translate(rayX, 0);
+    ctx.rotate(rayAngle);
+    const rayGrad = ctx.createLinearGradient(0, 0, 0, H * 0.7);
+    rayGrad.addColorStop(0, `rgba(6,182,212,${rayAlpha})`);
+    rayGrad.addColorStop(1, 'transparent');
+    ctx.fillStyle = rayGrad;
+    ctx.beginPath();
+    ctx.moveTo(-30, 0); ctx.lineTo(30, 0);
+    ctx.lineTo(80, H * 0.7); ctx.lineTo(-80, H * 0.7);
+    ctx.closePath(); ctx.fill();
+    ctx.restore();
+  }
+
+  t += 0.016;
+  requestAnimationFrame(drawOcean);
+}
+drawOcean();
+
+// BUBBLES
+const bubblesEl = document.getElementById('bubbles');
+function createBubble() {
+  const b = document.createElement('div');
+  b.className = 'bubble';
+  const size = 4 + Math.random() * 20;
+  b.style.cssText = `width:${size}px;height:${size}px;left:${Math.random()*100}%;animation-duration:${6+Math.random()*10}s;animation-delay:${Math.random()*4}s;opacity:${0.2+Math.random()*0.5}`;
+  bubblesEl.appendChild(b);
+  setTimeout(() => b.remove(), 20000);
+}
+setInterval(createBubble, 600);
+for (let i = 0; i < 8; i++) createBubble();
+
+// REVEAL ON SCROLL
+const reveals = document.querySelectorAll('.reveal');
+const observer = new IntersectionObserver(entries => {
+  entries.forEach((entry, i) => {
+    if (entry.isIntersecting) {
+      entry.target.style.transitionDelay = `${i * 0.05}s`;
+      entry.target.classList.add('visible');
+      observer.unobserve(entry.target);
+    }
+  });
+}, { threshold: 0.12 });
+reveals.forEach(el => observer.observe(el));
+
+// COUNTER ANIMATION
+function animateCounter(el, target, suffix = '') {
+  let current = 0;
+  const duration = 1800;
+  const step = target / (duration / 16);
+  const update = () => {
+    current = Math.min(current + step, target);
+    el.textContent = (suffix === '$' ? '$' : '') + Math.floor(current).toLocaleString() + (suffix === '%' ? '%' : suffix === 'K' ? 'K+' : '');
+    if (current < target) requestAnimationFrame(update);
+  };
+  update();
+}
+
+const statsObserver = new IntersectionObserver(entries => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      const nums = entry.target.querySelectorAll('.stat-num');
+      nums.forEach(n => animateCounter(n, +n.dataset.target));
+      statsObserver.unobserve(entry.target);
+    }
+  });
+}, { threshold: 0.3 });
+document.querySelectorAll('.stats-band').forEach(el => statsObserver.observe(el));
+
+// KPI mock counters
+const kpiObserver = new IntersectionObserver(entries => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      const k1 = document.getElementById('kpi1');
+      const k2 = document.getElementById('kpi2');
+      const k3 = document.getElementById('kpi3');
+      let v1=0,v2=0,v3=0;
+      const run = () => {
+        v1 = Math.min(v1+289, 24817);
+        v2 = Math.min(v2+0.18, 12.4);
+        v3 = Math.min(v3+520, 41280);
+        k1.textContent = v1.toLocaleString();
+        k2.textContent = v2.toFixed(1)+'%';
+        k3.textContent = '$'+v3.toLocaleString();
+        if(v1<24817||v3<41280) requestAnimationFrame(run);
+      };
+      run();
+      kpiObserver.unobserve(entry.target);
+    }
+  });
+}, {threshold:0.5});
+const mockDash = document.querySelector('.mock-dashboard');
+if(mockDash) kpiObserver.observe(mockDash);
+
+// WAVE ANIMATION for SVG chart
+let wt = 0;
+function animateWave() {
+  wt += 0.03;
+  const path = document.getElementById('wave-path');
+  const line = document.getElementById('wave-line');
+  if (!path) return requestAnimationFrame(animateWave);
+  const d = `M0,${80+Math.sin(wt)*8} Q50,${40+Math.cos(wt*1.3)*10} 100,${70+Math.sin(wt*0.9)*8} Q150,${100+Math.cos(wt*1.1)*8} 200,${55+Math.sin(wt*1.4)*10} Q250,${20+Math.cos(wt)*8} 300,${60+Math.sin(wt*0.8)*10} Q350,${90+Math.cos(wt*1.2)*8} 400,${40+Math.sin(wt)*10}`;
+  path.setAttribute('d', d + ` L400,130 L0,130 Z`);
+  line.setAttribute('d', d);
+  requestAnimationFrame(animateWave);
+}
+animateWave();
+
+// HOVER effects on interactive elements
+document.querySelectorAll('a, button').forEach(el => {
+  el.addEventListener('mouseenter', () => {
+    cursor.style.transform = 'translate(-50%,-50%) scale(2.5)';
+    ring.style.width = '60px'; ring.style.height = '60px';
+  });
+  el.addEventListener('mouseleave', () => {
+    cursor.style.transform = 'translate(-50%,-50%) scale(1)';
+    ring.style.width = '40px'; ring.style.height = '40px';
+  });
+});
+</script>
+</body>
+</html>
